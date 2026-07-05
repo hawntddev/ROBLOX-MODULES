@@ -1,0 +1,133 @@
+--!strict
+--!optimize 2
+
+--[[
+    Class: Timer
+
+    Description:
+        Timer is a module that handles the creation of timers, and gives control of timers through methods.
+
+    Usage:
+        local obj = Timer.new(...)
+        obj:Start()
+
+    Notes:
+        - Keep this module single-responsibility
+        - Avoid leaking internal state
+]]
+
+--// Types
+
+type Timer = {
+	time: number,
+	id: string,
+	elapsed: number,
+	timeRemaining: number,
+	isRunning: boolean,
+	isPaused: boolean,
+	_callback: () -> (),
+	_step: () -> (),
+	
+	Pause: (self: Timer) -> (),
+	Resume: (self: Timer) -> (),
+	Reset: (self: Timer) -> (),
+	Destroy: (self: Timer) -> (),
+}
+
+
+--// Class
+local Timer = {}
+Timer.__index = Timer
+Timer.ActiveTimers = {}
+
+
+--// Constructor
+function Timer.new(time: number, id: string): (Timer)
+	assert(type(time) == "number", "Time must be a number")
+	assert(type(id) == "string", "Id must be a string")
+	
+	local self = setmetatable({
+		time = time,
+		id = id,
+		elapsed = 0,
+		timeRemaining = time,
+		isRunning = false,
+		isPaused = false,
+		_callback = function() end, 
+		_step = function() end,
+		
+		
+	}, Timer)
+	
+	Timer.ActiveTimers[id] = self
+	return (self:: any):: Timer
+end
+
+--// Public Methods
+
+-- Start
+function Timer:Start(): ()
+	local timer = self:: Timer
+
+	if timer.isRunning then return end
+	timer.isRunning = true
+
+	task.spawn(function()
+		while timer.timeRemaining > 0 do
+			task.wait(1)
+			if timer.isPaused then
+				continue
+			end
+			timer.elapsed += 1
+			timer.timeRemaining -= 1
+			timer._step()
+		end
+		Timer.ActiveTimers[timer.id]:Destroy()
+		timer._callback()	
+	end)
+end
+
+-- Stop
+function Timer:Stop(): ()
+	self.isRunning = false
+	
+	self:Destroy()
+end
+
+-- pause
+function Timer:Resume(): ()
+	self.isPaused = false
+end
+
+-- Destroy
+function Timer:Destroy(): ()
+	Timer.ActiveTimers[self.id] = nil
+end
+
+-- Pause
+function Timer:Pause(): ()
+	self.isPaused = true
+end
+
+-- Reset
+function Timer:Reset(): ()
+	task.spawn(function()
+		self.elapsed = 0
+		self.timeRemaining = self.time
+
+		warn(`[{script}] Resetted {self.id}`)
+	end)
+end
+
+--// Private Methods
+
+
+
+--// Connections
+
+
+--// Helpers
+
+
+--// Return
+return Timer
