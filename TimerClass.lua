@@ -9,11 +9,13 @@
 
     Usage:
         local obj = Timer.new(...)
-        obj:Start()
+        obj._callback = function() -- you write your function or pass it one
+		obj._step = function() - you write your function or pass it one
+		obj:Start()
+		
 
     Notes:
         - Keep this module single-responsibility
-        - Avoid leaking internal state
 ]]
 
 --// Types
