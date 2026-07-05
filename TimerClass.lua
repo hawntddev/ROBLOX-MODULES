@@ -18,7 +18,7 @@
 
 --// Types
 
-type Timer = {
+export type Timer = {
 	time: number,
 	id: string,
 	elapsed: number,
@@ -28,6 +28,7 @@ type Timer = {
 	_callback: () -> (),
 	_step: () -> (),
 	
+	Start: (self: Timer) -> (),
 	Pause: (self: Timer) -> (),
 	Resume: (self: Timer) -> (),
 	Reset: (self: Timer) -> (),
@@ -111,23 +112,11 @@ end
 
 -- Reset
 function Timer:Reset(): ()
-	task.spawn(function()
-		self.elapsed = 0
-		self.timeRemaining = self.time
+	self.elapsed = 0
+	self.timeRemaining = self.time
 
-		warn(`[{script}] Resetted {self.id}`)
-	end)
+	warn(`[{script}] Resetted {self.id}`)
 end
-
---// Private Methods
-
-
-
---// Connections
-
-
---// Helpers
-
 
 --// Return
 return Timer
