@@ -29,12 +29,13 @@ export type Timer = {
 	isPaused: boolean,
 	_callback: () -> (),
 	_step: () -> (),
-	
+
 	Start: (self: Timer) -> (),
 	Pause: (self: Timer) -> (),
 	Resume: (self: Timer) -> (),
 	Reset: (self: Timer) -> (),
 	Destroy: (self: Timer) -> (),
+	Stop: (self: Timer) -> (),
 }
 
 
@@ -48,8 +49,9 @@ Timer.ActiveTimers = {}
 function Timer.new(time: number, id: string): (Timer)
 	assert(type(time) == "number", "Time must be a number")
 	assert(type(id) == "string", "Id must be a string")
-	
+
 	local self = setmetatable({
+		
 		time = time,
 		id = id,
 		elapsed = 0,
@@ -59,9 +61,8 @@ function Timer.new(time: number, id: string): (Timer)
 		_callback = function() end, 
 		_step = function() end,
 		
-		
 	}, Timer)
-	
+
 	Timer.ActiveTimers[id] = self
 	return (self:: any):: Timer
 end
@@ -76,7 +77,7 @@ function Timer:Start(): ()
 	timer.isRunning = true
 
 	task.spawn(function()
-		while timer.timeRemaining > 0 do
+		while timer.isRunning do
 			task.wait(1)
 			if timer.isPaused then
 				continue
@@ -84,8 +85,13 @@ function Timer:Start(): ()
 			timer.elapsed += 1
 			timer.timeRemaining -= 1
 			timer._step()
+			
+			
+			if timer.timeRemaining <= 0 then
+				timer:Stop()
+			end
 		end
-		Timer.ActiveTimers[timer.id]:Destroy()
+		
 		timer._callback()	
 	end)
 end
@@ -93,7 +99,7 @@ end
 -- Stop
 function Timer:Stop(): ()
 	self.isRunning = false
-	
+
 	self:Destroy()
 end
 
