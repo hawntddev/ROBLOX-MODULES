@@ -47,9 +47,6 @@ Timer.ActiveTimers = {}
 
 --// Constructor
 function Timer.new(time: number, id: string): (Timer)
-	assert(type(time) == "number", "Time must be a number")
-	assert(type(id) == "string", "Id must be a string")
-
 	local self = setmetatable({
 		
 		time = time,
