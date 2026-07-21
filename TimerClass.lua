@@ -23,6 +23,7 @@
 export type Timer = {
 	time: number,
 	id: string,
+	secondLength: number,
 	elapsed: number,
 	timeRemaining: number,
 	isRunning: boolean,
@@ -30,7 +31,7 @@ export type Timer = {
 	_callback: () -> (),
 	_step: () -> (),
 
-	Start: (self: Timer) -> (),
+	Start: (self: Timer, isLooped: boolean?) -> (),
 	Pause: (self: Timer) -> (),
 	Resume: (self: Timer) -> (),
 	Reset: (self: Timer) -> (),
@@ -46,18 +47,19 @@ Timer.ActiveTimers = {}
 
 
 --// Constructor
-function Timer.new(time: number, id: string): (Timer)
+function Timer.new(time: number, id: string, secondLength: number?): (Timer)
 	local self = setmetatable({
-		
+
 		time = time,
 		id = id,
+		secondLength = secondLength or 1,
 		elapsed = 0,
 		timeRemaining = time,
 		isRunning = false,
 		isPaused = false,
 		_callback = function() end, 
 		_step = function() end,
-		
+
 	}, Timer)
 
 	Timer.ActiveTimers[id] = self
@@ -67,29 +69,37 @@ end
 --// Public Methods
 
 -- Start
-function Timer:Start(): ()
-	local timer = self:: Timer
+function Timer:Start(isLooped: boolean?): ()
+	local timer = self :: Timer
 
-	if timer.isRunning then return end
+	if timer.isRunning then
+		return
+	end
+
 	timer.isRunning = true
 
 	task.spawn(function()
 		while timer.isRunning do
-			task.wait(1)
+			task.wait(timer.secondLength)
+
 			if timer.isPaused then
 				continue
 			end
+
 			timer.elapsed += 1
 			timer.timeRemaining -= 1
 			timer._step()
-			
-			
+
 			if timer.timeRemaining <= 0 then
-				timer:Stop()
+				timer._callback()
+
+				if isLooped then
+					timer:Reset()
+				else
+					timer:Stop()
+				end
 			end
 		end
-		
-		timer._callback()	
 	end)
 end
 
